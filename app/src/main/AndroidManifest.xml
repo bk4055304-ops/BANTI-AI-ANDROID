@@ -1,44 +1,514 @@
 
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+package com.banti.ai
 
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.graphics.Color
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.view.Gravity
+import android.view.View
+import android.widget.*
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+import java.util.concurrent.Executors
 
-    <application
-        android:allowBackup="true"
-        android:label="BANTI AI"
-        android:description="Your Personal AI Assistant"
-        android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
+    private val workerUrl =
+        "https://banti-ai-brain.bk4055304.workers.dev/"
 
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+    // App ki alag memory identity
+    private val userId = "banti-android-001"
 
-        </activity>
+    private val executor = Executors.newSingleThreadExecutor()
 
-        <service
-            android:name=".BantiAccessibilityService"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:exported="true">
+    private lateinit var chatArea: LinearLayout
+    private lateinit var chatScroll: ScrollView
+    private lateinit var messageInput: EditText
+    private lateinit var sendButton: Button
+    private lateinit var normalButton: Button
+    private lateinit var loveButton: Button
 
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
+    private var currentMode = "normal"
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var textToSpeech: TextToSpeech? = null
+    private var ttsReady = false
 
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service_config" />
+    companion object {
+        private const val MIC_PERMISSION = 100
+    }
 
-        </service>
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
 
-    </application>
+        window.statusBarColor = Color.rgb(12, 14, 25)
+        window.navigationBarColor = Color.rgb(12, 14, 25)
 
-</manifest>
+        textToSpeech = TextToSpeech(this, this)
+
+        buildInterface()
+    }
+
+    private fun buildInterface() {
+
+        val main = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(18, 15, 18, 15)
+            setBackgroundColor(Color.rgb(12, 14, 25))
+        }
+
+        val header = TextView(this).apply {
+            text = "✦  BANTI AI"
+            textSize = 27f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(8, 18, 8, 20)
+        }
+
+        val subtitle = TextView(this).apply {
+            text = "Your Personal AI Assistant"
+            textSize = 13f
+            setTextColor(Color.LTGRAY)
+            setPadding(8, 0, 8, 15)
+        }
+
+        val modeBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+
+        normalButton = Button(this).apply {
+            text = "Normal Mode"
+            setOnClickListener {
+                currentMode = "normal"
+                updateModeButtons()
+                addMessage("BANTI AI: Normal Mode activated.")
+            }
+        }
+
+        loveButton = Button(this).apply {
+            text = "♥ Love Mode"
+            setOnClickListener {
+                currentMode = "love"
+                updateModeButtons()
+                addMessage("BANTI AI: Love Mode activated. ♥")
+            }
+        }
+
+        modeBar.addView(
+            normalButton,
+            LinearLayout.LayoutParams(0, 55, 1f)
+        )
+
+        modeBar.addView(
+            loveButton,
+            LinearLayout.LayoutParams(0, 55, 1f)
+        )
+
+        chatArea = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(8, 15, 8, 15)
+        }
+
+        chatScroll = ScrollView(this).apply {
+            addView(chatArea)
+            isFillViewport = true
+        }
+
+        addMessage(
+            "BANTI AI: Hello! I'm BANTI AI.\n\n" +
+            "Your personal AI assistant.\n\n" +
+            "Select Normal or Love Mode and start chatting!"
+        )
+
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        messageInput = EditText(this).apply {
+            hint = "Message BANTI AI..."
+            setHintTextColor(Color.LTGRAY)
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            setSingleLine(true)
+            setPadding(14, 10, 14, 10)
+            setBackgroundColor(Color.rgb(35, 39, 56))
+        }
+
+        val micButton = Button(this).apply {
+            text = "🎙"
+            textSize = 18f
+            setOnClickListener {
+                startVoiceInput()
+            }
+        }
+
+        sendButton = Button(this).apply {
+            text = "Send"
+            setOnClickListener {
+                sendMessage()
+            }
+        }
+
+        bottom.addView(
+            messageInput,
+            LinearLayout.LayoutParams(0, 58, 1f)
+        )
+
+        bottom.addView(micButton)
+        bottom.addView(sendButton)
+
+        main.addView(header)
+        main.addView(subtitle)
+        main.addView(modeBar)
+
+        main.addView(
+            chatScroll,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        )
+
+        main.addView(bottom)
+
+        setContentView(main)
+
+        updateModeButtons()
+    }
+
+    private fun updateModeButtons() {
+
+        if (currentMode == "normal") {
+            normalButton.setBackgroundColor(Color.rgb(45, 100, 190))
+            loveButton.setBackgroundColor(Color.rgb(45, 49, 65))
+        } else {
+            loveButton.setBackgroundColor(Color.rgb(190, 55, 105))
+            normalButton.setBackgroundColor(Color.rgb(45, 49, 65))
+        }
+
+        normalButton.setTextColor(Color.WHITE)
+        loveButton.setTextColor(Color.WHITE)
+    }
+
+    private fun addMessage(message: String) {
+
+        val item = TextView(this).apply {
+            text = message
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setPadding(16, 14, 16, 14)
+            setBackgroundColor(Color.rgb(35, 39, 56))
+        }
+
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+
+        params.setMargins(0, 7, 0, 7)
+
+        chatArea.addView(item, params)
+
+        chatScroll.post {
+            chatScroll.fullScroll(View.FOCUS_DOWN)
+        }
+    }
+
+    private fun sendMessage() {
+
+        val message = messageInput.text.toString().trim()
+
+        if (message.isEmpty()) return
+
+        val selectedMode = currentMode
+
+        addMessage("You: $message")
+        messageInput.text.clear()
+
+        sendButton.isEnabled = false
+        sendButton.text = "..."
+
+        executor.execute {
+
+            try {
+
+                val connection =
+                    URL(workerUrl).openConnection() as HttpURLConnection
+
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 20000
+                connection.readTimeout = 60000
+                connection.doOutput = true
+
+                connection.setRequestProperty(
+                    "Content-Type",
+                    "application/json"
+                )
+
+                val request = JSONObject().apply {
+                    put("userId", userId)
+                    put("message", message)
+                    put("mode", selectedMode)
+                }
+
+                connection.outputStream.use {
+                    it.write(request.toString().toByteArray(Charsets.UTF_8))
+                }
+
+                val statusCode = connection.responseCode
+
+                val responseStream =
+                    if (statusCode in 200..299) {
+                        connection.inputStream
+                    } else {
+                        connection.errorStream
+                    }
+
+                val responseText = responseStream
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+                    ?: ""
+
+                connection.disconnect()
+
+                if (statusCode !in 200..299) {
+                    throw Exception("Server error $statusCode: $responseText")
+                }
+
+                val response = JSONObject(responseText)
+
+                if (!response.optBoolean("success", false)) {
+                    throw Exception(
+                        response.optString(
+                            "error",
+                            "AI response failed"
+                        )
+                    )
+                }
+
+                val reply = response.optString("reply", "")
+
+                if (reply.isBlank()) {
+                    throw Exception("AI ne empty response diya.")
+                }
+
+                runOnUiThread {
+
+                    addMessage("BANTI AI: $reply")
+
+                    speakReply(reply)
+
+                    sendButton.isEnabled = true
+                    sendButton.text = "Send"
+                }
+
+            } catch (e: Exception) {
+
+                runOnUiThread {
+
+                    addMessage(
+                        "BANTI AI: Connection error.\n" +
+                        (e.message ?: "Please try again.")
+                    )
+
+                    sendButton.isEnabled = true
+                    sendButton.text = "Send"
+                }
+            }
+        }
+    }
+
+    private fun startVoiceInput() {
+
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(Manifest.permission.RECORD_AUDIO),
+                MIC_PERMISSION
+            )
+            return
+        }
+
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            Toast.makeText(
+                this,
+                "Speech recognition is not available on this device.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        try {
+
+            if (speechRecognizer == null) {
+                speechRecognizer =
+                    SpeechRecognizer.createSpeechRecognizer(this)
+
+                speechRecognizer?.setRecognitionListener(
+                    object : RecognitionListener {
+
+                        override fun onReadyForSpeech(params: Bundle?) {}
+
+                        override fun onBeginningOfSpeech() {}
+
+                        override fun onRmsChanged(rmsdB: Float) {}
+
+                        override fun onBufferReceived(buffer: ByteArray?) {}
+
+                        override fun onEndOfSpeech() {}
+
+                        override fun onPartialResults(
+                            partialResults: Bundle?
+                        ) {}
+
+                        override fun onEvent(
+                            eventType: Int,
+                            params: Bundle?
+                        ) {}
+
+                        override fun onError(error: Int) {
+                            runOnUiThread {
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    "Voice recognition error: $error",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+
+                        override fun onResults(results: Bundle?) {
+
+                            val matches = results?.getStringArrayList(
+                                SpeechRecognizer.RESULTS_RECOGNITION
+                            )
+
+                            val spokenText = matches?.firstOrNull()
+
+                            runOnUiThread {
+                                if (!spokenText.isNullOrBlank()) {
+                                    messageInput.setText(spokenText)
+                                    sendMessage()
+                                }
+                            }
+                        }
+                    }
+                )
+            }
+
+            val intent = Intent(
+                RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+            ).apply {
+
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                )
+
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE,
+                    Locale.getDefault().toLanguageTag()
+                )
+
+                putExtra(
+                    RecognizerIntent.EXTRA_PARTIAL_RESULTS,
+                    false
+                )
+            }
+
+            speechRecognizer?.startListening(intent)
+
+        } catch (e: Exception) {
+
+            Toast.makeText(
+                this,
+                "Microphone start nahi ho paya.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(
+            requestCode,
+            permissions,
+            grantResults
+        )
+
+        if (requestCode == MIC_PERMISSION) {
+
+            if (grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            ) {
+                startVoiceInput()
+            } else {
+                Toast.makeText(
+                    this,
+                    "Microphone permission zaroori hai.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    override fun onInit(status: Int) {
+
+        if (status == TextToSpeech.SUCCESS) {
+
+            textToSpeech?.let { tts ->
+
+                val result = tts.setLanguage(Locale("hi", "IN"))
+
+                if (result == TextToSpeech.LANG_MISSING_DATA ||
+                    result == TextToSpeech.LANG_NOT_SUPPORTED
+                ) {
+                    tts.setLanguage(Locale.getDefault())
+                }
+
+                tts.setSpeechRate(0.95f)
+                ttsReady = true
+            }
+        }
+    }
+
+    private fun speakReply(text: String) {
+
+        if (ttsReady) {
+            textToSpeech?.speak(
+                text,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "BANTI_REPLY"
+            )
+        }
+    }
+
+    override fun onDestroy() {
+
+        speechRecognizer?.destroy()
+        speechRecognizer = null
+
+        textToSpeech?.stop()
+        textToSpeech?.shutdown()
+        textToSpeech = null
+
+        executor.shutdownNow()
+
+        super.onDestroy()
+    }
+}

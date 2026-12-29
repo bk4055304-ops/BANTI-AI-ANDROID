@@ -29,6 +29,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var messageInput: EditText
     private lateinit var scrollView: ScrollView
     private lateinit var tts: TextToSpeech
+    private lateinit var appTheme: BantiTheme
+
+    private var appliedThemeName = ""
 
     private var speechRecognizer: SpeechRecognizer? = null
     private val executor = Executors.newSingleThreadExecutor()
@@ -37,12 +40,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var mode = "normal"
     private var modeIndex = 0
 
-    private val modes = listOf(
-        "normal", "love", "funny", "jealous"
-    )
+    private val modes = listOf("normal", "love", "funny", "jealous")
 
     private val modeNames = listOf(
-        "NORMAL", "LOVE ❤️", "FUNNY 😄", "JEALOUS 💜"
+        "NORMAL",
+        "LOVE",
+        "FUNNY",
+        "JEALOUS"
     )
 
     private val userId = "banti-android-001"
@@ -50,24 +54,47 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val workerUrl =
         "https://banti-ai-brain.bk4055304.workers.dev/"
 
-    private val backgroundColor = Color.rgb(12, 10, 25)
-    private val cardColor = Color.rgb(29, 22, 47)
-    private val cyan = Color.rgb(0, 225, 255)
-    private val purple = Color.rgb(180, 65, 255)
-    private val white = Color.WHITE
+    private val backgroundColor: Int
+        get() = appTheme.background
+
+    private val cardColor: Int
+        get() = appTheme.surface
+
+    private val accentColor: Int
+        get() = appTheme.accent
+
+    private val secondaryColor: Int
+        get() = appTheme.secondary
+
+    private val textColor: Int
+        get() = appTheme.text
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        appTheme = ThemeManager.getSelectedTheme(this)
         tts = TextToSpeech(this, this)
-
-        window.statusBarColor = backgroundColor
-        window.navigationBarColor = backgroundColor
 
         buildInterface()
     }
 
+    override fun onResume() {
+        super.onResume()
+
+        val selectedTheme = ThemeManager.getSelectedTheme(this)
+
+        if (appliedThemeName != selectedTheme.name) {
+            appTheme = selectedTheme
+            buildInterface()
+        }
+    }
+
     private fun buildInterface() {
+
+        appliedThemeName = appTheme.name
+
+        window.statusBarColor = backgroundColor
+        window.navigationBarColor = backgroundColor
 
         val main = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -80,13 +107,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(17), dp(12), dp(17))
-            background = panel("#211632", "#A94DFF", 22)
+            background = panel(cardColor, accentColor, 22)
         }
 
         val title = TextView(this).apply {
             text = "✦ BANTI AI"
             textSize = 28f
-            setTextColor(white)
+            setTextColor(textColor)
             gravity = Gravity.CENTER
             setTypeface(null, Typeface.BOLD)
         }
@@ -94,7 +121,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val subtitle = TextView(this).apply {
             text = "YOUR PERSONAL AI ASSISTANT"
             textSize = 10f
-            setTextColor(cyan)
+            setTextColor(secondaryColor)
             gravity = Gravity.CENTER
         }
 
@@ -103,8 +130,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         // MODE BUTTON
         val modeButton = makeButton(
-            "MODE  •  NORMAL",
-            "#7135B5"
+            "MODE  •  ${modeNames[modeIndex]}",
+            accentColor
         )
 
         modeButton.setOnClickListener {
@@ -117,13 +144,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val chatCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = panel("#191528", "#49316D", 22)
+            background = panel(cardColor, secondaryColor, 22)
         }
 
         val chatHeading = TextView(this).apply {
             text = "✦  CHAT WITH BANTI"
             textSize = 14f
-            setTextColor(cyan)
+            setTextColor(secondaryColor)
             setPadding(dp(10), dp(10), dp(10), dp(12))
             setTypeface(null, Typeface.BOLD)
         }
@@ -139,6 +166,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         chatCard.addView(chatHeading)
+
         chatCard.addView(
             scrollView,
             LinearLayout.LayoutParams(
@@ -153,25 +181,31 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(7), dp(7), dp(7), dp(7))
-            background = panel("#211A32", "#7546A5", 20)
+            background = panel(cardColor, accentColor, 20)
         }
 
         messageInput = EditText(this).apply {
             hint = "Message BANTI AI..."
-            setHintTextColor(Color.LTGRAY)
-            setTextColor(white)
+            setHintTextColor(Color.GRAY)
+            setTextColor(textColor)
             textSize = 15f
             setSingleLine(true)
             setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = panel("#302640", "#55406F", 15)
+            background = panel(
+                backgroundColor,
+                secondaryColor,
+                15
+            )
         }
 
-        val micButton = makeButton("🎙", "#7135B5")
+        val micButton = makeButton("🎙", accentColor)
+
         micButton.setOnClickListener {
             startVoiceInput()
         }
 
-        val sendButton = makeButton("➤", "#A52DCE")
+        val sendButton = makeButton("➤", secondaryColor)
+
         sendButton.setOnClickListener {
             sendMessage()
         }
@@ -211,14 +245,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             showNotice("You are in Chat")
         }
 
-        // OPEN AGENT SCREEN
         agent.setOnClickListener {
             startActivity(
                 Intent(this, AgentActivity::class.java)
             )
         }
 
-        // OPEN SETTINGS SCREEN
         settings.setOnClickListener {
             startActivity(
                 Intent(this, SettingsActivity::class.java)
@@ -281,7 +313,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (message.isEmpty()) return
 
         addMessage("YOU", message)
-
         messageInput.text.clear()
 
         val thinking = addMessage(
@@ -349,10 +380,26 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 handler.post {
 
                     chatArea.removeView(thinking)
-
                     addMessage("BANTI AI", reply)
 
-                    speak(reply)
+                    val prefs = getSharedPreferences(
+                        "BANTI_SETTINGS",
+                        MODE_PRIVATE
+                    )
+
+                    val voiceResponse = prefs.getBoolean(
+                        "voice_response",
+                        true
+                    )
+
+                    val autoSpeak = prefs.getBoolean(
+                        "auto_speak",
+                        true
+                    )
+
+                    if (voiceResponse && autoSpeak) {
+                        speak(reply)
+                    }
                 }
 
             } catch (e: Exception) {
@@ -390,18 +437,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val name = TextView(this).apply {
             text = sender
             textSize = 10f
-            setTextColor(if (isUser) purple else cyan)
+            setTextColor(
+                if (isUser) accentColor else secondaryColor
+            )
             setPadding(dp(5), dp(2), dp(5), dp(4))
         }
 
         val bubble = TextView(this).apply {
             text = message
             textSize = 15f
-            setTextColor(white)
+            setTextColor(textColor)
             setPadding(dp(14), dp(12), dp(14), dp(12))
+
             background = panel(
-                if (isUser) "#39245C" else "#20263D",
-                if (isUser) "#C04DFF" else "#00CFEA",
+                if (isUser) cardColor else backgroundColor,
+                if (isUser) accentColor else secondaryColor,
                 17
             )
         }
@@ -531,7 +581,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
 
         if (status == TextToSpeech.SUCCESS) {
-            tts.language = Locale("hi", "IN")
+
+            val prefs = getSharedPreferences(
+                "BANTI_SETTINGS",
+                MODE_PRIVATE
+            )
+
+            val language = prefs.getString(
+                "language",
+                "Hindi"
+            )
+
+            tts.language = when (language) {
+                "English" -> Locale.US
+                else -> Locale("hi", "IN")
+            }
         }
     }
 
@@ -543,35 +607,33 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun panel(
-        color: String,
-        stroke: String,
+        color: Int,
+        stroke: Int,
         radius: Int
     ): GradientDrawable {
 
         return GradientDrawable().apply {
-            setColor(Color.parseColor(color))
+            setColor(color)
             cornerRadius = dp(radius).toFloat()
-            setStroke(
-                dp(1),
-                Color.parseColor(stroke)
-            )
+            setStroke(dp(1), stroke)
         }
     }
 
     private fun makeButton(
         label: String,
-        color: String
+        color: Int
     ): Button {
 
         return Button(this).apply {
             text = label
             textSize = 13f
-            setTextColor(white)
+            setTextColor(textColor)
             isAllCaps = false
             minWidth = dp(45)
+
             background = panel(
                 color,
-                "#C05BFF",
+                secondaryColor,
                 15
             )
         }
@@ -582,11 +644,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         return Button(this).apply {
             text = label
             textSize = 11f
-            setTextColor(white)
+            setTextColor(textColor)
             isAllCaps = false
+
             background = panel(
-                "#211632",
-                "#593A7D",
+                cardColor,
+                secondaryColor,
                 13
             )
         }

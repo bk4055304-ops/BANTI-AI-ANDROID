@@ -1,4 +1,6 @@
+
 package com.banti.ai
+
 import android.app.Activity
 import android.os.Bundle
 import android.os.Handler
@@ -209,12 +211,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             showNotice("You are in Chat")
         }
 
+        // OPEN AGENT SCREEN
         agent.setOnClickListener {
-            showNotice("AI Agent screen will be added in the next file.")
+            startActivity(
+                Intent(this, AgentActivity::class.java)
+            )
         }
 
+        // OPEN SETTINGS SCREEN
         settings.setOnClickListener {
-            showNotice("Settings screen will be added in the next file.")
+            startActivity(
+                Intent(this, SettingsActivity::class.java)
+            )
         }
 
         navigation.addView(home, navParams())

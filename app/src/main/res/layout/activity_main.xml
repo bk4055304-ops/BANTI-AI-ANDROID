@@ -1,0 +1,257 @@
+
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="#0C0A19">
+
+    <LinearLayout
+        android:id="@+id/mainRoot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- HEADER -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:background="#231833"
+            android:padding="12dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="✦ BANTI AI"
+                android:textColor="#FFFFFF"
+                android:textSize="23sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:id="@+id/settingsButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:gravity="center"
+                android:text="⚙"
+                android:textColor="#FFFFFF"
+                android:textSize="25sp"/>
+
+        </LinearLayout>
+
+        <!-- GREETING -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:gravity="center"
+            android:text="Hello Banti"
+            android:textColor="#FFFFFF"
+            android:textSize="25sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="Your personal AI companion"
+            android:textColor="#00DFFF"
+            android:textSize="13sp"/>
+
+        <!-- AVATAR AREA -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="250dp"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:background="#231833">
+
+            <ImageView
+                android:id="@+id/avatarImage"
+                android:layout_width="170dp"
+                android:layout_height="190dp"
+                android:contentDescription="BANTI AI Avatar"
+                android:scaleType="centerCrop"
+                android:src="@android:drawable/ic_menu_myplaces"/>
+
+            <TextView
+                android:id="@+id/avatarStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="● ONLINE"
+                android:textColor="#00E5FF"
+                android:textSize="12sp"
+                android:textStyle="bold"/>
+
+        </LinearLayout>
+
+        <!-- MODE -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="PERSONALITY MODE"
+            android:textColor="#00DFFF"
+            android:textSize="14sp"
+            android:textStyle="bold"/>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:layout_marginTop="10dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/modeNormal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="Normal"/>
+
+                <Button
+                    android:id="@+id/modeLove"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="Love"/>
+
+                <Button
+                    android:id="@+id/modeFriendly"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="Friendly"/>
+
+                <Button
+                    android:id="@+id/modeFunny"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="Funny"/>
+
+                <Button
+                    android:id="@+id/modeJealous"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="Jealous"/>
+
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- CHAT AREA -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="260dp"
+            android:layout_marginTop="15dp"
+            android:orientation="vertical"
+            android:background="#231833"
+            android:padding="12dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="✦ CHAT WITH BANTI"
+                android:textColor="#00DFFF"
+                android:textSize="15sp"
+                android:textStyle="bold"/>
+
+            <ScrollView
+                android:id="@+id/chatScrollView"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <LinearLayout
+                    android:id="@+id/chatArea"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"/>
+
+            </ScrollView>
+
+        </LinearLayout>
+
+        <!-- MESSAGE INPUT -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:background="#231833"
+            android:padding="5dp">
+
+            <EditText
+                android:id="@+id/messageInput"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:hint="Message BANTI AI..."
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#999999"
+                android:background="@android:color/transparent"
+                android:padding="8dp"/>
+
+            <Button
+                android:id="@+id/micButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:text="🎙"/>
+
+            <Button
+                android:id="@+id/sendButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:text="➤"/>
+
+        </LinearLayout>
+
+        <!-- BOTTOM NAVIGATION -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="65dp"
+            android:layout_marginTop="15dp"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:background="#231833">
+
+            <Button
+                android:id="@+id/navHome"
+                android:layout_width="0dp"
+                android:layout_height="55dp"
+                android:layout_weight="1"
+                android:text="⌂ Home"/>
+
+            <Button
+                android:id="@+id/navChat"
+                android:layout_width="0dp"
+                android:layout_height="55dp"
+                android:layout_weight="1"
+                android:text="✦ Chat"/>
+
+            <Button
+                android:id="@+id/navAgent"
+                android:layout_width="0dp"
+                android:layout_height="55dp"
+                android:layout_weight="1"
+                android:text="◈ Agent"/>
+
+            <Button
+                android:id="@+id/navSettings"
+                android:layout_width="0dp"
+                android:layout_height="55dp"
+                android:layout_weight="1"
+                android:text="⚙ Settings"/>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>

@@ -7,18 +7,16 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.View
 import android.widget.*
- 
+
 class SettingsActivity : Activity() {
 
     private val prefs by lazy {
         getSharedPreferences("BANTI_SETTINGS", MODE_PRIVATE)
     }
 
-    private val bg = Color.rgb(12, 10, 25)
-    private val card = Color.rgb(31, 23, 49)
-    private val cyan = Color.rgb(0, 225, 255)
-    private val purple = Color.rgb(180, 65, 255)
+    private lateinit var appTheme: BantiTheme
 
     private val themes = arrayOf(
         "Luxury Gold",
@@ -29,10 +27,7 @@ class SettingsActivity : Activity() {
         "Love Pink"
     )
 
-    private val voices = arrayOf(
-        "Female",
-        "Male"
-    )
+    private val voices = arrayOf("Female", "Male")
 
     private val languages = arrayOf(
         "Hindi",
@@ -40,16 +35,32 @@ class SettingsActivity : Activity() {
         "Multilingual"
     )
 
+    private val bg: Int
+        get() = appTheme.background
+
+    private val card: Int
+        get() = appTheme.surface
+
+    private val accent: Int
+        get() = appTheme.accent
+
+    private val secondary: Int
+        get() = appTheme.secondary
+
+    private val textColor: Int
+        get() = appTheme.text
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        window.statusBarColor = bg
-        window.navigationBarColor = bg
-
+        appTheme = ThemeManager.getSelectedTheme(this)
         buildSettings()
     }
 
     private fun buildSettings() {
+
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -66,7 +77,7 @@ class SettingsActivity : Activity() {
         val title = TextView(this).apply {
             text = "⚙ BANTI AI SETTINGS"
             textSize = 24f
-            setTextColor(Color.WHITE)
+            setTextColor(textColor)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(0, dp(10), 0, dp(22))
@@ -74,7 +85,6 @@ class SettingsActivity : Activity() {
 
         content.addView(title)
 
-        // APPEARANCE AND THEME
         addSection(content, "APPEARANCE & THEME")
 
         addSelector(
@@ -85,7 +95,6 @@ class SettingsActivity : Activity() {
             "Neon Purple"
         )
 
-        // VOICE SETTINGS
         addSection(content, "VOICE & LANGUAGE")
 
         addSelector(
@@ -104,7 +113,6 @@ class SettingsActivity : Activity() {
             "Hindi"
         )
 
-        // PERSONALIZATION
         addSection(content, "PERSONALIZATION")
 
         addSwitch(
@@ -135,33 +143,25 @@ class SettingsActivity : Activity() {
             true
         )
 
-        // PRIVACY
         addSection(content, "PRIVACY & SECURITY")
 
         val privacyText = TextView(this).apply {
             text = "Your settings and preferences are stored locally on this device. Microphone access is used for voice input when you activate it."
             textSize = 13f
-            setTextColor(Color.LTGRAY)
+            setTextColor(textColor)
             setPadding(dp(14), dp(14), dp(14), dp(14))
-            background = panel("#211A32", "#65418A", 16)
+            background = panel(card, secondary, 16)
         }
 
-        content.addView(
-            privacyText,
-            marginParams()
-        )
+        content.addView(privacyText, marginParams())
 
-        // BACK BUTTON
         val backButton = makeButton("← BACK TO BANTI AI")
 
         backButton.setOnClickListener {
             finish()
         }
 
-        content.addView(
-            backButton,
-            marginParams()
-        )
+        content.addView(backButton, marginParams())
 
         scroll.addView(content)
 
@@ -185,7 +185,7 @@ class SettingsActivity : Activity() {
         val label = TextView(this).apply {
             text = heading
             textSize = 14f
-            setTextColor(cyan)
+            setTextColor(secondary)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(5), dp(20), dp(5), dp(10))
         }
@@ -204,13 +204,13 @@ class SettingsActivity : Activity() {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = panel("#211A32", "#65418A", 17)
+            background = panel(card, secondary, 17)
         }
 
         val label = TextView(this).apply {
             text = heading
             textSize = 15f
-            setTextColor(Color.WHITE)
+            setTextColor(textColor)
             typeface = Typeface.DEFAULT_BOLD
         }
 
@@ -236,21 +236,35 @@ class SettingsActivity : Activity() {
         )
 
         spinner.onItemSelectedListener =
-            object : android.widget.AdapterView.OnItemSelectedListener {
+            object : AdapterView.OnItemSelectedListener {
 
                 override fun onItemSelected(
-                    parent: android.widget.AdapterView<*>?,
-                    view: android.view.View?,
+                    parentView: AdapterView<*>?,
+                    view: View?,
                     position: Int,
                     id: Long
                 ) {
-                    prefs.edit()
-                        .putString(key, options[position])
-                        .apply()
+
+                    val newValue = options[position]
+                    val oldValue = prefs.getString(key, defaultValue)
+
+                    if (oldValue != newValue) {
+
+                        prefs.edit()
+                            .putString(key, newValue)
+                            .apply()
+
+                        if (key == "theme") {
+                            appTheme = ThemeManager.getSelectedTheme(
+                                this@SettingsActivity
+                            )
+                            buildSettings()
+                        }
+                    }
                 }
 
                 override fun onNothingSelected(
-                    parent: android.widget.AdapterView<*>?
+                    parentView: AdapterView<*>?
                 ) {}
             }
 
@@ -277,7 +291,7 @@ class SettingsActivity : Activity() {
         val toggle = Switch(this).apply {
             text = heading
             textSize = 14f
-            setTextColor(Color.WHITE)
+            setTextColor(textColor)
             isChecked = prefs.getBoolean(key, defaultValue)
 
             setOnCheckedChangeListener { _, checked ->
@@ -290,7 +304,7 @@ class SettingsActivity : Activity() {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = panel("#211A32", "#65418A", 15)
+            background = panel(card, secondary, 15)
             addView(toggle)
         }
 
@@ -303,21 +317,21 @@ class SettingsActivity : Activity() {
             text = textValue
             textSize = 14f
             isAllCaps = false
-            setTextColor(Color.WHITE)
-            background = panel("#7135B5", "#00DFFF", 17)
+            setTextColor(textColor)
+            background = panel(accent, secondary, 17)
         }
     }
 
     private fun panel(
-        color: String,
-        stroke: String,
+        color: Int,
+        stroke: Int,
         radius: Int
     ): GradientDrawable {
 
         return GradientDrawable().apply {
-            setColor(Color.parseColor(color))
+            setColor(color)
             cornerRadius = dp(radius).toFloat()
-            setStroke(dp(1), Color.parseColor(stroke))
+            setStroke(dp(1), stroke)
         }
     }
 

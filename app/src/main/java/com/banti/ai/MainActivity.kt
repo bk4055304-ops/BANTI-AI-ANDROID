@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import android.speech.tts.TextToSpeech
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -23,12 +22,12 @@ import java.net.URL
 import java.util.Locale
 import java.util.concurrent.Executors
 
-class MainActivity : Activity(), TextToSpeech.OnInitListener {
+class MainActivity : Activity() {
 
     private lateinit var chatArea: LinearLayout
     private lateinit var messageInput: EditText
     private lateinit var scrollView: ScrollView
-    private lateinit var tts: TextToSpeech
+    private lateinit var voiceEngine: BantiVoiceEngine
     private lateinit var appTheme: BantiTheme
 
     private var appliedThemeName = ""
@@ -43,10 +42,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val modes = listOf("normal", "love", "funny", "jealous")
 
     private val modeNames = listOf(
-        "NORMAL",
-        "LOVE",
-        "FUNNY",
-        "JEALOUS"
+        "NORMAL", "LOVE", "FUNNY", "JEALOUS"
     )
 
     private val userId = "banti-android-001"
@@ -73,7 +69,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
 
         appTheme = ThemeManager.getSelectedTheme(this)
-        tts = TextToSpeech(this, this)
+        voiceEngine = BantiVoiceEngine(this)
 
         buildInterface()
     }
@@ -90,7 +86,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun buildInterface() {
-
         appliedThemeName = appTheme.name
 
         window.statusBarColor = backgroundColor
@@ -102,7 +97,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setBackgroundColor(backgroundColor)
         }
 
-        // HEADER
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -128,7 +122,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         header.addView(title)
         header.addView(subtitle)
 
-        // MODE BUTTON
         val modeButton = makeButton(
             "MODE  •  ${modeNames[modeIndex]}",
             accentColor
@@ -140,7 +133,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             modeButton.text = "MODE  •  ${modeNames[modeIndex]}"
         }
 
-        // CHAT CARD
         val chatCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), dp(8), dp(8), dp(8))
@@ -176,7 +168,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             )
         )
 
-        // MESSAGE BAR
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -191,24 +182,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 15f
             setSingleLine(true)
             setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = panel(
-                backgroundColor,
-                secondaryColor,
-                15
-            )
+            background = panel(backgroundColor, secondaryColor, 15)
         }
 
         val micButton = makeButton("🎙", accentColor)
-
-        micButton.setOnClickListener {
-            startVoiceInput()
-        }
+        micButton.setOnClickListener { startVoiceInput() }
 
         val sendButton = makeButton("➤", secondaryColor)
-
-        sendButton.setOnClickListener {
-            sendMessage()
-        }
+        sendButton.setOnClickListener { sendMessage() }
 
         bottom.addView(
             messageInput,
@@ -225,7 +206,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             LinearLayout.LayoutParams(dp(60), dp(52))
         )
 
-        // BOTTOM NAVIGATION
         val navigation = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -246,15 +226,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         agent.setOnClickListener {
-            startActivity(
-                Intent(this, AgentActivity::class.java)
-            )
+            startActivity(Intent(this, AgentActivity::class.java))
         }
 
         settings.setOnClickListener {
-            startActivity(
-                Intent(this, SettingsActivity::class.java)
-            )
+            startActivity(Intent(this, SettingsActivity::class.java))
         }
 
         navigation.addView(home, navParams())
@@ -262,7 +238,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         navigation.addView(agent, navParams())
         navigation.addView(settings, navParams())
 
-        // MAIN LAYOUT
         main.addView(header)
 
         main.addView(
@@ -296,7 +271,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         )
 
         main.addView(navigation)
-
         setContentView(main)
 
         addMessage(
@@ -305,27 +279,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         )
     }
 
-    // SEND MESSAGE TO CLOUDFLARE WORKER
     private fun sendMessage() {
-
         val message = messageInput.text.toString().trim()
-
         if (message.isEmpty()) return
 
         addMessage("YOU", message)
         messageInput.text.clear()
 
-        val thinking = addMessage(
-            "BANTI AI",
-            "Thinking..."
-        )
+        val thinking = addMessage("BANTI AI", "Thinking...")
 
         executor.execute {
-
             var connection: HttpURLConnection? = null
 
             try {
-
                 connection = URL(workerUrl).openConnection()
                     as HttpURLConnection
 
@@ -346,10 +312,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
 
                 connection.outputStream.use {
-                    it.write(
-                        request.toString()
-                            .toByteArray(Charsets.UTF_8)
-                    )
+                    it.write(request.toString().toByteArray(Charsets.UTF_8))
                 }
 
                 val status = connection.responseCode
@@ -365,9 +328,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
 
                 if (status !in 200..299) {
-                    throw Exception(
-                        "Server error $status: $response"
-                    )
+                    throw Exception("Server error $status: $response")
                 }
 
                 val json = JSONObject(response)
@@ -378,7 +339,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
 
                 handler.post {
-
                     chatArea.removeView(thinking)
                     addMessage("BANTI AI", reply)
 
@@ -388,13 +348,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     )
 
                     val voiceResponse = prefs.getBoolean(
-                        "voice_response",
-                        true
+                        "voice_response", true
                     )
 
                     val autoSpeak = prefs.getBoolean(
-                        "auto_speak",
-                        true
+                        "auto_speak", true
                     )
 
                     if (voiceResponse && autoSpeak) {
@@ -403,29 +361,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
 
             } catch (e: Exception) {
-
                 handler.post {
-
                     chatArea.removeView(thinking)
-
                     addMessage(
                         "BANTI AI",
                         "Connection error: ${e.message}"
                     )
                 }
-
             } finally {
                 connection?.disconnect()
             }
         }
     }
 
-    // CHAT MESSAGE DESIGN
-    private fun addMessage(
-        sender: String,
-        message: String
-    ): View {
-
+    private fun addMessage(sender: String, message: String): View {
         val isUser = sender == "YOU"
 
         val container = LinearLayout(this).apply {
@@ -437,9 +386,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val name = TextView(this).apply {
             text = sender
             textSize = 10f
-            setTextColor(
-                if (isUser) accentColor else secondaryColor
-            )
+            setTextColor(if (isUser) accentColor else secondaryColor)
             setPadding(dp(5), dp(2), dp(5), dp(4))
         }
 
@@ -448,7 +395,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 15f
             setTextColor(textColor)
             setPadding(dp(14), dp(12), dp(14), dp(12))
-
             background = panel(
                 if (isUser) cardColor else backgroundColor,
                 if (isUser) accentColor else secondaryColor,
@@ -458,7 +404,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         container.addView(name)
         container.addView(bubble)
-
         chatArea.addView(container)
 
         scrollView.post {
@@ -468,12 +413,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         return container
     }
 
-    // VOICE INPUT
     private fun startVoiceInput() {
-
-        if (checkSelfPermission(
-                Manifest.permission.RECORD_AUDIO
-            ) != PackageManager.PERMISSION_GRANTED
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED
         ) {
             requestPermissions(
                 arrayOf(Manifest.permission.RECORD_AUDIO),
@@ -483,32 +425,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            addMessage(
-                "BANTI AI",
-                "Speech recognition is not available."
-            )
+            addMessage("BANTI AI", "Speech recognition is not available.")
             return
         }
 
         try {
-
             speechRecognizer?.destroy()
-
-            speechRecognizer =
-                SpeechRecognizer.createSpeechRecognizer(this)
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
 
             speechRecognizer?.setRecognitionListener(
                 object : android.speech.RecognitionListener {
-
                     override fun onReadyForSpeech(params: Bundle?) {}
                     override fun onBeginningOfSpeech() {}
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
                     override fun onEndOfSpeech() {}
-                    override fun onEvent(
-                        eventType: Int,
-                        params: Bundle?
-                    ) {}
+                    override fun onEvent(eventType: Int, params: Bundle?) {}
+                    override fun onPartialResults(partialResults: Bundle?) {}
 
                     override fun onError(error: Int) {
                         handler.post {
@@ -520,7 +453,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     }
 
                     override fun onResults(results: Bundle?) {
-
                         val words = results?.getStringArrayList(
                             SpeechRecognizer.RESULTS_RECOGNITION
                         )
@@ -534,76 +466,31 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             }
                         }
                     }
-
-                    override fun onPartialResults(
-                        partialResults: Bundle?
-                    ) {}
                 }
             )
 
-            val intent = Intent(
-                RecognizerIntent.ACTION_RECOGNIZE_SPEECH
-            )
-
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             intent.putExtra(
                 RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
             )
-
-            intent.putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE,
-                "hi-IN"
-            )
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
 
             speechRecognizer?.startListening(intent)
 
         } catch (e: Exception) {
-
-            addMessage(
-                "BANTI AI",
-                "Voice error: ${e.message}"
-            )
+            addMessage("BANTI AI", "Voice error: ${e.message}")
         }
     }
 
-    // TEXT TO SPEECH
     private fun speak(text: String) {
-        if (::tts.isInitialized) {
-            tts.speak(
-                text,
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "banti_reply"
-            )
+        if (::voiceEngine.isInitialized) {
+            voiceEngine.speak(text)
         }
     }
 
-    override fun onInit(status: Int) {
-
-        if (status == TextToSpeech.SUCCESS) {
-
-            val prefs = getSharedPreferences(
-                "BANTI_SETTINGS",
-                MODE_PRIVATE
-            )
-
-            val language = prefs.getString(
-                "language",
-                "Hindi"
-            )
-
-            tts.language = when (language) {
-                "English" -> Locale.US
-                else -> Locale("hi", "IN")
-            }
-        }
-    }
-
-    // DESIGN HELPERS
     private fun dp(value: Int): Int {
-        return (
-            value * resources.displayMetrics.density
-        ).toInt()
+        return (value * resources.displayMetrics.density).toInt()
     }
 
     private fun panel(
@@ -611,7 +498,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         stroke: Int,
         radius: Int
     ): GradientDrawable {
-
         return GradientDrawable().apply {
             setColor(color)
             cornerRadius = dp(radius).toFloat()
@@ -619,39 +505,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun makeButton(
-        label: String,
-        color: Int
-    ): Button {
-
+    private fun makeButton(label: String, color: Int): Button {
         return Button(this).apply {
             text = label
             textSize = 13f
             setTextColor(textColor)
             isAllCaps = false
             minWidth = dp(45)
-
-            background = panel(
-                color,
-                secondaryColor,
-                15
-            )
+            background = panel(color, secondaryColor, 15)
         }
     }
 
     private fun makeNavButton(label: String): Button {
-
         return Button(this).apply {
             text = label
             textSize = 11f
             setTextColor(textColor)
             isAllCaps = false
-
-            background = panel(
-                cardColor,
-                secondaryColor,
-                13
-            )
+            background = panel(cardColor, secondaryColor, 13)
         }
     }
 
@@ -666,24 +537,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun showNotice(message: String) {
-        Toast.makeText(
-            this,
-            message,
-            Toast.LENGTH_SHORT
-        ).show()
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     override fun onDestroy() {
-
         speechRecognizer?.destroy()
 
-        if (::tts.isInitialized) {
-            tts.stop()
-            tts.shutdown()
+        if (::voiceEngine.isInitialized) {
+            voiceEngine.shutdown()
         }
 
         executor.shutdownNow()
-
         super.onDestroy()
     }
 }

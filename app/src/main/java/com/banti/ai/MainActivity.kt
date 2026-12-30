@@ -1,10 +1,10 @@
+
 package com.banti.ai
 
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -62,17 +62,20 @@ class MainActivity : Activity() {
         showScreen("Home")
     }
 
-    private fun dp(v: Int) =
-        (v * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
 
     private fun panel(
         color: Int = theme.surface,
         stroke: Int = theme.accent,
         radius: Int = 20
-    ) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radius).toFloat()
-        setStroke(dp(1), stroke)
+    ): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+            setStroke(dp(1), stroke)
+        }
     }
 
     private fun makeText(
@@ -80,24 +83,35 @@ class MainActivity : Activity() {
         size: Float = 15f,
         color: Int = theme.text,
         bold: Boolean = false
-    ) = TextView(this).apply {
-        text = value
-        textSize = size
-        setTextColor(color)
-        if (bold) typeface = Typeface.DEFAULT_BOLD
-        setPadding(dp(5), dp(5), dp(5), dp(5))
+    ): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+
+            if (bold) {
+                typeface = Typeface.DEFAULT_BOLD
+            }
+
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+        }
     }
 
     private fun button(
         value: String,
         action: () -> Unit
-    ) = Button(this).apply {
-        text = value
-        textSize = 13f
-        isAllCaps = false
-        setTextColor(theme.text)
-        background = panel(theme.surface, theme.accent, 16)
-        setOnClickListener { action() }
+    ): Button {
+        return Button(this).apply {
+            text = value
+            textSize = 13f
+            isAllCaps = false
+            setTextColor(theme.text)
+            background = panel(theme.surface, theme.accent, 16)
+
+            setOnClickListener {
+                action()
+            }
+        }
     }
 
     private fun addCard(
@@ -110,21 +124,31 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(15), dp(12), dp(15), dp(12))
             background = panel()
-            if (action != null) setOnClickListener { action() }
+
+            if (action != null) {
+                setOnClickListener {
+                    action()
+                }
+            }
         }
 
-        box.addView(makeText(title, 16f, theme.text, true))
+        box.addView(
+            makeText(title, 16f, theme.text, true)
+        )
 
         if (subtitle.isNotBlank()) {
-            box.addView(makeText(subtitle, 12f, theme.secondary))
+            box.addView(
+                makeText(subtitle, 12f, theme.secondary)
+            )
         }
 
-        val p = LinearLayout.LayoutParams(
+        val params = LinearLayout.LayoutParams(
             -1,
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
-        p.bottomMargin = dp(10)
-        parent.addView(box, p)
+
+        params.bottomMargin = dp(10)
+        parent.addView(box, params)
     }
 
     private fun addButton(
@@ -132,13 +156,15 @@ class MainActivity : Activity() {
         label: String,
         action: () -> Unit
     ) {
-        val b = button(label, action)
-        val p = LinearLayout.LayoutParams(
+        val item = button(label, action)
+
+        val params = LinearLayout.LayoutParams(
             -1,
             dp(49)
         )
-        p.bottomMargin = dp(8)
-        parent.addView(b, p)
+
+        params.bottomMargin = dp(8)
+        parent.addView(item, params)
     }
 
     private fun heading(value: String) {
@@ -170,31 +196,37 @@ class MainActivity : Activity() {
             textSize = 27f
             setTextColor(theme.accent)
             setPadding(dp(8), dp(5), dp(15), dp(5))
+
             setOnClickListener {
                 showScreen("Home")
             }
         }
 
         header.addView(back)
+
         header.addView(
             makeText("BANTI AI", 22f, theme.text, true),
             LinearLayout.LayoutParams(0, -2, 1f)
         )
 
-        val status = makeText("● ONLINE", 10f, theme.secondary)
-        header.addView(status)
+        header.addView(
+            makeText("● ONLINE", 10f, theme.secondary)
+        )
+
         root.addView(header)
 
         val scroll = ScrollView(this)
+
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(12), 0, dp(15))
         }
 
         scroll.addView(content)
+
         root.addView(
             scroll,
-            LinearLayout.LayoutParams( -1, 0, 1f)
+            LinearLayout.LayoutParams(-1, 0, 1f)
         )
 
         setContentView(root)
@@ -230,12 +262,7 @@ class MainActivity : Activity() {
         box.addView(avatar)
 
         box.addView(
-            makeText(
-                "BANTI AI  ♥",
-                19f,
-                theme.accent,
-                true
-            )
+            makeText("BANTI AI ♥", 19f, theme.accent, true)
         )
 
         box.addView(
@@ -250,23 +277,28 @@ class MainActivity : Activity() {
     }
 
     private fun homeScreen() {
-        heading("Good Afternoon, Boss ❤️")
+        heading("Hello Banti ❤️")
+
         content.addView(
-            makeText("How can I help you today?", 14f, theme.secondary)
+            makeText(
+                "Your personal AI companion",
+                14f,
+                theme.secondary
+            )
         )
 
         avatarCard()
 
         addCard(
             content,
-            "⚡ 85% Energy",
-            "BANTI AI is online and ready"
+            "⚡ BANTI AI ONLINE",
+            "Your AI assistant is ready"
         )
 
         heading("QUICK ACCESS")
 
         addButton(content, "🎵 Music") {
-            showNotice("Music feature needs media integration")
+            showNotice("Music integration is not available yet")
         }
 
         addButton(content, "📚 Study") {
@@ -276,26 +308,26 @@ class MainActivity : Activity() {
 
         addButton(content, "📝 Journal") {
             showScreen("Chat")
-            input.setText("Open my journal")
+            input.setText("Help me write my journal")
         }
 
         addCard(
             content,
             "🌤 Weather",
-            "Weather information can be requested in chat"
+            "Ask BANTI AI about the weather"
         )
 
         addCard(
             content,
             "📅 Memories",
-            "Your personal AI companion"
+            "Personal memory features"
         ) {
             showScreen("More")
         }
 
-        heading("YOUR BANTI AI")
+        heading("BANTI AI FEATURES")
 
-        addButton(content, "💬 Open AI Chat") {
+        addButton(content, "💬 AI Chat") {
             showScreen("Chat")
         }
 
@@ -314,6 +346,7 @@ class MainActivity : Activity() {
 
     private fun chatScreen() {
         heading("AI Chat")
+
         avatarCard()
 
         val modeRow = LinearLayout(this).apply {
@@ -321,19 +354,26 @@ class MainActivity : Activity() {
         }
 
         listOf(
-            "Normal", "Love", "Friendly", "Funny", "Jealous"
+            "Normal",
+            "Love",
+            "Friendly",
+            "Funny",
+            "Jealous"
         ).forEach { item ->
-            val b = Button(this).apply {
+
+            val modeButton = Button(this).apply {
                 text = item
                 textSize = 10f
                 isAllCaps = false
+
                 setOnClickListener {
                     mode = item.lowercase()
-                    showNotice("$item Mode selected")
+                    showNotice("$item mode selected")
                 }
             }
+
             modeRow.addView(
-                b,
+                modeButton,
                 LinearLayout.LayoutParams(0, dp(45), 1f)
             )
         }
@@ -341,6 +381,7 @@ class MainActivity : Activity() {
         content.addView(modeRow)
 
         chatScroll = ScrollView(this)
+
         chat = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), dp(8), dp(8), dp(8))
@@ -353,7 +394,10 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(-1, dp(270))
         )
 
-        addMessage("BANTI AI", "Hello Boss ❤️ How are you?")
+        addMessage(
+            "BANTI AI",
+            "Hello Boss ❤️ How can I help you?"
+        )
 
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -365,7 +409,7 @@ class MainActivity : Activity() {
             setTextColor(theme.text)
             setHintTextColor(theme.secondary)
             background = panel(theme.surface, theme.secondary)
-            singleLine = true
+            maxLines = 1
             setPadding(dp(12), dp(8), dp(12), dp(8))
         }
 
@@ -374,29 +418,40 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, dp(52), 1f)
         )
 
-        val mic = button("🎙") { startVoiceInput() }
-        row.addView(mic, LinearLayout.LayoutParams(dp(55), dp(52)))
+        row.addView(
+            button("🎙") {
+                startVoiceInput()
+            },
+            LinearLayout.LayoutParams(dp(55), dp(52))
+        )
 
-        val send = button("➤") { sendMessage() }
-        row.addView(send, LinearLayout.LayoutParams(dp(60), dp(52)))
+        row.addView(
+            button("➤") {
+                sendMessage()
+            },
+            LinearLayout.LayoutParams(dp(60), dp(52))
+        )
 
         content.addView(row)
     }
 
-    private fun addMessage(sender: String, message: String) {
+    private fun addMessage(
+        sender: String,
+        message: String
+    ) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = if (sender == "YOU") Gravity.END else Gravity.START
+            gravity = if (sender == "YOU") {
+                Gravity.END
+            } else {
+                Gravity.START
+            }
+
             setPadding(dp(5), dp(5), dp(5), dp(8))
         }
 
         box.addView(
-            makeText(
-                sender,
-                10f,
-                theme.secondary,
-                true
-            )
+            makeText(sender, 10f, theme.secondary, true)
         )
 
         val bubble = TextView(this).apply {
@@ -404,9 +459,14 @@ class MainActivity : Activity() {
             textSize = 14f
             setTextColor(theme.text)
             setPadding(dp(13), dp(10), dp(13), dp(10))
+
             background = panel(
                 theme.surface,
-                if (sender == "YOU") theme.accent else theme.secondary,
+                if (sender == "YOU") {
+                    theme.accent
+                } else {
+                    theme.secondary
+                },
                 17
             )
         }
@@ -419,16 +479,48 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun addMessageView(
+        sender: String,
+        message: String
+    ): View {
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+        }
+
+        box.addView(
+            makeText(sender, 10f, theme.secondary)
+        )
+
+        val bubble = makeText(
+            message,
+            14f,
+            theme.text
+        )
+
+        bubble.background = panel()
+        box.addView(bubble)
+        chat.addView(box)
+
+        return box
+    }
+
     private fun sendMessage() {
         val message = input.text.toString().trim()
+
         if (message.isBlank()) return
 
         addMessage("YOU", message)
         input.text.clear()
 
-        val waiting = addMessageView("BANTI AI", "Thinking...")
+        val waiting = addMessageView(
+            "BANTI AI",
+            "Thinking..."
+        )
 
         executor.execute {
+
             var connection: HttpURLConnection? = null
 
             try {
@@ -455,30 +547,35 @@ class MainActivity : Activity() {
                     it.write(body.toString().toByteArray())
                 }
 
-                val code = connection.responseCode
-                val stream = if (code in 200..299) {
-                    connection.inputStream
-                } else {
-                    connection.errorStream
-                }
+                val responseCode = connection.responseCode
 
-                val response = stream?.bufferedReader()?.use {
-                    it.readText()
-                } ?: ""
+                val responseStream =
+                    if (responseCode in 200..299) {
+                        connection.inputStream
+                    } else {
+                        connection.errorStream
+                    }
 
-                if (code !in 200..299) {
-                    throw Exception("Server error $code")
+                val response = responseStream
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+                    ?: ""
+
+                if (responseCode !in 200..299) {
+                    throw Exception("Server error: $responseCode")
                 }
 
                 val reply = JSONObject(response)
                     .optString("reply", "")
 
                 if (reply.isBlank()) {
-                    throw Exception("Empty response")
+                    throw Exception("Empty AI response")
                 }
 
                 handler.post {
+
                     chat.removeView(waiting)
+
                     addMessage("BANTI AI", reply)
 
                     val prefs = getSharedPreferences(
@@ -494,38 +591,25 @@ class MainActivity : Activity() {
                     }
                 }
 
-            } catch (e: Exception) {
+            } catch (error: Exception) {
+
                 handler.post {
                     chat.removeView(waiting)
+
                     addMessage(
                         "BANTI AI",
-                        "Connection problem: ${e.message}"
+                        "Connection problem: ${error.message}"
                     )
                 }
+
             } finally {
                 connection?.disconnect()
             }
         }
     }
 
-    private fun addMessageView(
-        sender: String,
-        message: String
-    ): View {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(5), dp(5), dp(5), dp(5))
-        }
-
-        box.addView(makeText(sender, 10f, theme.secondary))
-        val bubble = makeText(message, 14f, theme.text)
-        bubble.background = panel()
-        box.addView(bubble)
-        chat.addView(box)
-        return box
-    }
-
     private fun startVoiceInput() {
+
         if (
             checkSelfPermission(Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED
@@ -543,24 +627,29 @@ class MainActivity : Activity() {
         }
 
         recognizer?.destroy()
-        recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+
+        recognizer = SpeechRecognizer
+            .createSpeechRecognizer(this)
 
         recognizer?.setRecognitionListener(
             object : android.speech.RecognitionListener {
-                override fun onReadyForSpeech(p: Bundle?) {}
+
+                override fun onReadyForSpeech(params: Bundle?) {}
                 override fun onBeginningOfSpeech() {}
-                override fun onRmsChanged(v: Float) {}
-                override fun onBufferReceived(b: ByteArray?) {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
                 override fun onEndOfSpeech() {}
-                override fun onEvent(t: Int, p: Bundle?) {}
-                override fun onPartialResults(p: Bundle?) {}
-                override fun onError(e: Int) {
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+                override fun onPartialResults(partialResults: Bundle?) {}
+
+                override fun onError(error: Int) {
                     handler.post {
-                        showNotice("Voice error: $e")
+                        showNotice("Voice error: $error")
                     }
                 }
 
                 override fun onResults(results: Bundle?) {
+
                     val words = results?.getStringArrayList(
                         SpeechRecognizer.RESULTS_RECOGNITION
                     )
@@ -596,6 +685,7 @@ class MainActivity : Activity() {
 
     private fun settingsScreen() {
         heading("Settings")
+
         avatarCard()
 
         addButton(content, "👑 Appearance & Theme") {
@@ -619,6 +709,7 @@ class MainActivity : Activity() {
         }
 
         addButton(content, "Reset Settings") {
+
             getSharedPreferences(
                 "BANTI_SETTINGS",
                 MODE_PRIVATE
@@ -639,16 +730,20 @@ class MainActivity : Activity() {
         )
 
         themes.forEach { name ->
+
             val selected = theme.name == name
 
             addButton(
                 content,
                 (if (selected) "✓ " else "") + name
             ) {
+
                 getSharedPreferences(
                     "BANTI_SETTINGS",
                     MODE_PRIVATE
-                ).edit().putString("theme", name).apply()
+                ).edit()
+                    .putString("theme", name)
+                    .apply()
 
                 theme = ThemeManager.getSelectedTheme(this)
                 showScreen("Appearance")
@@ -656,6 +751,7 @@ class MainActivity : Activity() {
         }
 
         heading("Avatar Preview")
+
         avatarCard()
 
         addCard(
@@ -671,16 +767,21 @@ class MainActivity : Activity() {
 
     private fun voiceScreen() {
         heading("Voice & Emotion")
+
         avatarCard()
 
         heading("VOICE TYPE")
 
         listOf("Female", "Male").forEach { name ->
+
             addButton(content, name) {
+
                 getSharedPreferences(
                     "BANTI_SETTINGS",
                     MODE_PRIVATE
-                ).edit().putString("voice", name).apply()
+                ).edit()
+                    .putString("voice", name)
+                    .apply()
 
                 showNotice("$name voice preference saved")
             }
@@ -697,7 +798,9 @@ class MainActivity : Activity() {
         )
 
         modes.forEach { name ->
+
             addButton(content, name) {
+
                 mode = when {
                     name.startsWith("Love") -> "love"
                     name.startsWith("Jealous") -> "jealous"
@@ -705,17 +808,21 @@ class MainActivity : Activity() {
                     name.startsWith("Friendly") -> "friendly"
                     else -> "normal"
                 }
+
                 showNotice("$name selected")
             }
         }
 
         addButton(content, "▶ Test Voice") {
-            voice.speak("Hello Banti. I am ready to help you.")
+            voice.speak(
+                "Hello Banti. I am ready to help you."
+            )
         }
     }
 
     private fun agentScreen() {
         heading("AI Agent")
+
         avatarCard()
 
         addCard(
@@ -741,30 +848,44 @@ class MainActivity : Activity() {
         }
 
         addButton(content, "⌂ Go Home") {
+
             val service = BantiAccessibilityService.instance
+
             if (service?.goHome() != true) {
-                showNotice("Enable BANTI AI Accessibility Service first")
+                showNotice(
+                    "Enable BANTI AI Accessibility Service first"
+                )
             }
         }
 
         addButton(content, "← Go Back") {
+
             val service = BantiAccessibilityService.instance
+
             if (service?.goBack() != true) {
-                showNotice("Enable Accessibility Service first")
+                showNotice(
+                    "Enable Accessibility Service first"
+                )
             }
         }
 
         addButton(content, "↕ Scroll Down") {
+
             val service = BantiAccessibilityService.instance
+
             if (service?.scrollDown() != true) {
-                showNotice("Enable Accessibility Service first")
+                showNotice(
+                    "Enable Accessibility Service first"
+                )
             }
         }
 
         addButton(content, "⚙ Accessibility Settings") {
+
             startActivity(
                 Intent(
-                    android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS
+                    android.provider.Settings
+                        .ACTION_ACCESSIBILITY_SETTINGS
                 )
             )
         }
@@ -782,7 +903,7 @@ class MainActivity : Activity() {
         addCard(
             content,
             "🎙 Microphone Permission",
-            "Microphone is requested when you activate voice input."
+            "Microphone is requested when voice input is activated."
         )
 
         addSwitch("Chat History", "chat_history", true)
@@ -793,7 +914,7 @@ class MainActivity : Activity() {
         addCard(
             content,
             "🔒 App Lock",
-            "App lock is not implemented in this version."
+            "App lock is not implemented yet."
         )
     }
 
@@ -802,39 +923,86 @@ class MainActivity : Activity() {
         key: String,
         defaultValue: Boolean
     ) {
+
         val prefs = getSharedPreferences(
             "BANTI_SETTINGS",
             MODE_PRIVATE
         )
 
         val toggle = Switch(this).apply {
+
             text = label
             setTextColor(theme.text)
-            isChecked = prefs.getBoolean(key, defaultValue)
+
+            isChecked = prefs.getBoolean(
+                key,
+                defaultValue
+            )
 
             setOnCheckedChangeListener { _, checked ->
-                prefs.edit().putBoolean(key, checked).apply()
+
+                prefs.edit()
+                    .putBoolean(key, checked)
+                    .apply()
             }
         }
 
         val box = LinearLayout(this).apply {
+
             setPadding(dp(12), dp(8), dp(12), dp(8))
             background = panel()
+
             addView(toggle)
         }
 
-        content.addView(box)
+        val params = LinearLayout.LayoutParams(
+            -1,
+            -2
+        )
+
+        params.bottomMargin = dp(8)
+
+        content.addView(box, params)
     }
 
     private fun moreScreen() {
         heading("More Features")
 
-        addCard(content, "🧠 Memories", "Memory settings and chat history")
-        addCard(content, "🖼 Gallery", "Media access needs implementation")
-        addCard(content, "🧰 Tools", "Calculator, translator and utilities")
-        addCard(content, "📞 Quick Actions", "Calls and messages require confirmation")
-        addCard(content, "💬 Feedback", "Share your feedback")
-        addCard(content, "⭐ Rate Us", "Thank you for using BANTI AI ❤️")
+        addCard(
+            content,
+            "🧠 Memories",
+            "Memory settings and chat history"
+        )
+
+        addCard(
+            content,
+            "🖼 Gallery",
+            "Media access needs implementation"
+        )
+
+        addCard(
+            content,
+            "🧰 Tools",
+            "Calculator, translator and utilities"
+        )
+
+        addCard(
+            content,
+            "📞 Quick Actions",
+            "Calls and messages require confirmation"
+        )
+
+        addCard(
+            content,
+            "💬 Feedback",
+            "Share your feedback"
+        )
+
+        addCard(
+            content,
+            "⭐ Rate Us",
+            "Thank you for using BANTI AI ❤️"
+        )
 
         addButton(content, "Open AI Chat") {
             showScreen("Chat")
@@ -842,11 +1010,18 @@ class MainActivity : Activity() {
     }
 
     private fun bottomNavigation() {
+
         val nav = LinearLayout(this).apply {
+
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
+
             setPadding(0, dp(5), 0, dp(5))
-            background = panel(theme.surface, theme.accent, 18)
+            background = panel(
+                theme.surface,
+                theme.accent,
+                18
+            )
         }
 
         val destinations = listOf(
@@ -857,17 +1032,30 @@ class MainActivity : Activity() {
         )
 
         destinations.forEach { label ->
+
             val target = label.substringAfter("\n")
 
             val item = TextView(this).apply {
+
                 text = label
                 gravity = Gravity.CENTER
                 textSize = 12f
+
                 setTextColor(
-                    if (currentScreen == target) theme.accent
-                    else theme.text
+                    if (currentScreen == target) {
+                        theme.accent
+                    } else {
+                        theme.text
+                    }
                 )
-                setPadding(dp(5), dp(5), dp(5), dp(5))
+
+                setPadding(
+                    dp(5),
+                    dp(5),
+                    dp(5),
+                    dp(5)
+                )
+
                 setOnClickListener {
                     showScreen(target)
                 }
@@ -883,22 +1071,27 @@ class MainActivity : Activity() {
     }
 
     private fun openApp(packageName: String) {
-        try {
-            val launch = packageManager.getLaunchIntentForPackage(
-                packageName
-            )
 
-            if (launch != null) {
-                startActivity(launch)
+        try {
+
+            val launchIntent =
+                packageManager.getLaunchIntentForPackage(
+                    packageName
+                )
+
+            if (launchIntent != null) {
+                startActivity(launchIntent)
             } else {
                 showNotice("App is not installed")
             }
-        } catch (e: Exception) {
+
+        } catch (error: Exception) {
             showNotice("Unable to open app")
         }
     }
 
     private fun showNotice(message: String) {
+
         Toast.makeText(
             this,
             message,
@@ -927,9 +1120,13 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+
         recognizer?.destroy()
+        recognizer = null
+
         voice.shutdown()
         executor.shutdownNow()
+
         super.onDestroy()
     }
 }
